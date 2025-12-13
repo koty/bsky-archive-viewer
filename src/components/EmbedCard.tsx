@@ -1,64 +1,87 @@
 import { useState, useEffect } from 'react';
+import { extractCid } from '../utils/carParser';
 
-interface EmbedCardProps {
-    embed: any;
-    getBlob: (cid: string) => Promise<Uint8Array | null>;
-}
+import type { BskyEmbed } from '../types/bsky';
 
-const EmbedCard = ({ embed, getBlob }: EmbedCardProps) => {
-    const [imageUrl, setImageUrl] = useState<string | null>(null);
+interface EmbedCardProps { embed: BskyEmbed; getBlob: (cid: string) => Promise<Uint8Array | null> }
+
+export default function EmbedCard({ embed, getBlob }: EmbedCardProps) {
+    const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+
+    // Determine if we have an external embed to show
+    let external: { title?: string; description?: string; uri: string; thumb?: { ref: unknown } } | undefined;
+    if (embed && '$type' in embed) {
+        if (embed.$type === 'app.bsky.embed.external') {
+            external = embed.external;
+        } else if (embed.$type === 'app.bsky.embed.recordWithMedia' && embed.media.$type === 'app.bsky.embed.external') {
+            external = embed.media.external;
+        }
+    }
+
+    const thumbRef = external?.thumb;
 
     useEffect(() => {
-        let objectUrl: string | null = null;
+        let active = true;
+        let url: string | null = null;
 
-        async function loadThumbnail() {
-            if (embed.external.thumb && embed.external.thumb.ref) {
-                const cid = embed.external.thumb.ref.$link || embed.external.thumb.ref['/']; // Handle potential link variation
+        async function loadThumb() {
+            if (thumbRef && thumbRef.ref) {
+                const cid = extractCid(thumbRef.ref);
                 if (cid) {
-                    const blobBytes = await getBlob(cid);
-                    if (blobBytes) {
-                        const blob = new Blob([blobBytes as unknown as BlobPart], { type: embed.external.thumb.mimeType || 'image/jpeg' });
-                        objectUrl = URL.createObjectURL(blob);
-                        setImageUrl(objectUrl);
+                    try {
+                        const blob = await getBlob(cid);
+                        if (blob) {
+                            const blobObj = new Blob([blob as unknown as BlobPart], { type: 'image/jpeg' });
+                            url = URL.createObjectURL(blobObj);
+                            if (active) {
+                                setThumbUrl(url);
+                            }
+                        }
+                    } catch (e) {
+                        console.error("Failed to load thumb blob", cid, e);
                     }
                 }
             }
         }
-        loadThumbnail();
+
+        loadThumb();
 
         return () => {
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            active = false;
+            if (url) URL.revokeObjectURL(url);
         };
-    }, [embed, getBlob]);
+    }, [thumbRef, getBlob]);
 
-    const { uri, title, description } = embed.external;
+    if (!external) return null;
+    const { title, description, uri } = external;
 
     return (
         <a
             href={uri}
             target="_blank"
             rel="noopener noreferrer"
+            className="embed-card"
             style={{
-                display: 'flex',
-                border: '1px solid #444',
-                borderRadius: '8px',
-                marginTop: '0.5rem',
+                maxWidth: '100%',
+                display: 'block',
+                border: '1px solid #e0e0e0',
+                borderRadius: '12px',
                 textDecoration: 'none',
                 color: 'inherit',
-                overflow: 'hidden',
-                background: '#222',
-                maxWidth: '100%'
+                marginTop: '0.5rem',
+                overflow: 'hidden'
             }}
         >
-            {imageUrl && (
-                <div style={{ flex: '0 0 120px', background: `url(${imageUrl}) center/cover no-repeat` }} />
+            {thumbUrl && (
+                <div className="embed-thumb" style={{ height: '200px', overflow: 'hidden' }}>
+                    <img src={thumbUrl} alt={title || 'Link thumbnail'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
             )}
-            <div style={{ padding: '0.75rem', flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 'bold', marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
-                <div style={{ fontSize: '0.85rem', color: '#aaa', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{description}</div>
+            <div className="embed-content" style={{ padding: '0.75rem' }}>
+                <div className="embed-title" style={{ fontWeight: 'bold', marginBottom: '0.25rem' }}>{title}</div>
+                <div className="embed-description" style={{ fontSize: '0.9rem', color: '#666', marginBottom: '0.5rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{description}</div>
+                <div className="embed-uri" style={{ fontSize: '0.8rem', color: '#888' }}>{new URL(uri).hostname}</div>
             </div>
         </a>
     );
-};
-
-export default EmbedCard;
+}

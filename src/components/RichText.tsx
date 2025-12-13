@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-interface RichTextProps {
-    text: string;
-    facets?: any[];
-}
+import type { BskyFacet } from '../types/bsky';
+
+interface RichTextProps { text: string; facets?: BskyFacet[] }
 
 const RichText = ({ text, facets }: RichTextProps) => {
     const segments = useMemo(() => {
@@ -34,7 +33,7 @@ const RichText = ({ text, facets }: RichTextProps) => {
             const facetBytes = bytes.slice(byteStart, byteEnd);
             const facetText = decoder.decode(facetBytes);
 
-            const linkFeature = facet.features.find((f: any) => f.$type === 'app.bsky.richtext.facet#link');
+            const linkFeature = facet.features.find(f => f.$type === 'app.bsky.richtext.facet#link');
             // Potential future support for mentions/tags:
             // const mentionFeature = facet.features.find((f: any) => f.$type === 'app.bsky.richtext.facet#mention');
 

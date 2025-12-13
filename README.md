@@ -1,73 +1,66 @@
-# React + TypeScript + Vite
+# Bluesky Archive Viewer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A web-based viewer for Bluesky data exports (`repo.car` files). This tool allows you to browse your post history in a clean, archive-style interface, completely offline (locally).
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **CAR File Parsing**: Reads `repo.car` files directly in the browser using `@ipld/car`.
+- **Feed View**: Displays posts grouped by date (Year/Month/Day) with reverse chronological sorting.
+- **Rich Text Support**: Renders mention links, URLs, and other facets compliant with the AT Protocol.
+- **Media Support**:
+  - **Attached Images**: Displays images stored as blobs in the CAR file.
+  - **Link Previews (OGP)**: Renders "embed cards" for external links, pulling thumbnail images directly from the archive.
+- **Navigation**:
+  - **Timeline Sidebar**: Filter posts by Year and Month.
+  - **Calendar**: Interactive calendar with Monday-start, highlighting days with posts for easy navigation.
+  - **URL Routing**: Deep link to specific dates (e.g., `/2023/10`).
+  - **Scroll-to-top**: Automatically jumps to the top when navigating between months.
+- **Search**: Real-time text search to filter posts by content.
+- **Analysis Dashboard**: Visualizes posting activity over time using interactive charts.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Framework**: React (Vite) + TypeScript
+- **Parsing**: `@ipld/car`, `@ipld/dag-cbor`, `multiformats`
+- **Routing**: `react-router-dom`
+- **Styling**: Vanilla CSS
+- **Visualization**: `recharts`
 
-## Expanding the ESLint configuration
+## Setup and Running
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. **Install Dependencies**
+   ```bash
+   npm install
+   ```
+   *Note: This project uses `vite-plugin-node-polyfills` to support IPFS/IPLD libraries in the browser.*
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+2. **Prepare your Data**
+   
+   Export your data from Bluesky (Settings -> Export Data) to get your `repo.car` file.
+   
+   Place the file in the `public` directory:
+   ```
+   public/repo.car
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3. **Run Locally**
+   ```bash
+   npm run dev
+   ```
+   Open your browser to the URL shown (usually `http://localhost:5173`).
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Project Structure
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+- `src/utils/carParser.ts`: Core logic for parsing the CAR file, decoding CBOR blocks, and extracting posts/blobs.
+- `src/components/`:
+  - `RichText.tsx`: Handles rendering of text with facets (links, mentions).
+  - `EmbedCard.tsx`: Renders external link previews (OGP).
+  - `ImageEmbed.tsx`: Renders attached images.
+  - `Calendar.tsx`: Renders the interactive calendar widget.
+  - `Analysis.tsx`: Renders the analysis dashboard with charts.
+- `src/App.tsx`: Main application logic, state management, search, and routing.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Notes
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- This is a client-side viewer. The `repo.car` file is fetched and processed entirely in your browser's memory.
+- Large archives might take a few seconds to parse initially.
