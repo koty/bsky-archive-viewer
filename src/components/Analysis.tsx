@@ -1,19 +1,29 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     BarChart,
     Bar,
     XAxis,
     YAxis,
     CartesianGrid,
-    Tooltip
+    Tooltip,
+    Cell
 } from 'recharts';
 import type { BskyPost } from '../utils/carParser';
+import RichText from './RichText';
+import EmbedCard from './EmbedCard';
+import ImageEmbed from './ImageEmbed';
 
 interface AnalysisProps {
     posts: BskyPost[];
+    getBlob?: ((cid: string) => Promise<Uint8Array | null>) | null;
+    userHandle?: string;
 }
 
-export default function Analysis({ posts }: AnalysisProps) {
+export default function Analysis({ posts, getBlob, userHandle }: AnalysisProps) {
+    const navigate = useNavigate();
+    const [selectedHour, setSelectedHour] = useState<number | null>(null);
+
     // 1. Posts by Month
     const postsByMonth = useMemo(() => {
         const counts: Record<string, number> = {};
@@ -105,7 +115,11 @@ export default function Analysis({ posts }: AnalysisProps) {
             <div className="chart-section" style={{ marginBottom: '3rem' }}>
                 <h2>Activity by Hour of Day</h2>
                 <div style={{ background: '#fff', padding: '1rem', borderRadius: '8px', border: '1px solid #e0e0e0', overflowX: 'auto' }}>
-                    <BarChart width={800} height={400} data={postsByHour}>
+                    <BarChart
+                        width={800}
+                        height={400}
+                        data={postsByHour}
+                    >
                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="name" />
                         <YAxis />
@@ -113,9 +127,80 @@ export default function Analysis({ posts }: AnalysisProps) {
                             contentStyle={{ background: '#fff', border: '1px solid #ccc' }}
                             cursor={{ fill: '#f0f0f0' }}
                         />
-                        <Bar dataKey="count" fill="#8884d8" radius={[4, 4, 0, 0]} />
+                        <Bar
+                            dataKey="count"
+                            fill="#8884d8"
+                            radius={[4, 4, 0, 0]}
+                            onClick={(data) => {
+                                if (data && data.name) {
+                                    const hourStr = data.name as string;
+                                    const hour = parseInt(hourStr.split(':')[0], 10);
+                                    if (!isNaN(hour)) {
+                                        setSelectedHour(hour === selectedHour ? null : hour);
+                                    }
+                                }
+                            }}
+                            style={{ cursor: 'pointer' }}
+                        >
+                            {postsByHour.map((_, index) => (
+                                <Cell key={`cell-${index}`} fill={index === selectedHour ? '#82ca9d' : '#8884d8'} />
+                            ))}
+                        </Bar>
                     </BarChart>
                 </div>
+                {selectedHour !== null && (
+                    <div className="hour-detail" style={{ marginTop: '2rem' }}>
+                        <h3>Posts from {selectedHour}:00 - {selectedHour}:59</h3>
+                        <div className="posts-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            {posts
+                                .filter(post => new Date(post.createdAt).getHours() === selectedHour)
+                                .map(post => (
+                                    <article
+                                        key={post.cid}
+                                        className="post-card"
+                                        style={{ padding: '1rem', border: '1px solid #e0e0e0', borderRadius: '8px', background: '#fff', cursor: 'pointer' }}
+                                        onClick={() => {
+                                            const date = new Date(post.createdAt);
+                                            const year = date.getFullYear();
+                                            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                                            const day = date.getDate().toString().padStart(2, '0');
+                                            const weekday = ['日', '月', '火', '水', '木', '金', '土'][date.getDay()];
+                                            const dateStr = `${year}-${month}-${day}(${weekday})`;
+                                            navigate(`/${year}/${month}`, { state: { scrollTo: dateStr } });
+                                        }}
+                                    >
+                                        <div className="post-date" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                                            <a
+                                                href={userHandle && post.rkey ? `https://bsky.app/profile/${userHandle}/post/${post.rkey}` : '#'}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{ color: '#888', textDecoration: 'none', fontSize: '0.9rem' }}
+                                            >
+                                                {new Date(post.createdAt).toLocaleDateString()} {new Date(post.createdAt).toLocaleTimeString()}
+                                            </a>
+                                            {post.likeCount !== undefined && post.likeCount > 0 && (
+                                                <div style={{ color: '#888', fontSize: '0.9rem' }}>
+                                                    ♥ {post.likeCount}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="post-text" style={{ marginBottom: '0.5rem' }}>
+                                            <RichText text={post.text} facets={post.facets} />
+                                        </div>
+                                        {post.embed && post.embed.$type === 'app.bsky.embed.external' && getBlob && (
+                                            <EmbedCard embed={post.embed} getBlob={getBlob} />
+                                        )}
+                                        {post.embed && post.embed.$type === 'app.bsky.embed.images' && getBlob && (
+                                            <ImageEmbed embed={post.embed} getBlob={getBlob} />
+                                        )}
+                                    </article>
+                                ))}
+                            {posts.filter(post => new Date(post.createdAt).getHours() === selectedHour).length === 0 && (
+                                <div>No posts found for this hour.</div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

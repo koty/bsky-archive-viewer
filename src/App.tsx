@@ -119,6 +119,20 @@ function Viewer({ posts, getBlob, userHandle }: ViewerProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Scroll to date if requested via navigation state
+  const { state } = useLocation();
+  useEffect(() => {
+    if (state && state.scrollTo) {
+      // Small timeout to ensure rendering
+      setTimeout(() => {
+        const element = document.getElementById(`date-${state.scrollTo}`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 500);
+    }
+  }, [state, filteredPosts]);
+
   const handleDateClick = (dateStr: string) => {
     // dateStr format: YYYY-MM-DD
     const date = new Date(dateStr);
@@ -344,7 +358,7 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Viewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
-        <Route path="/analysis" element={<Analysis posts={posts} />} />
+        <Route path="/analysis" element={<Analysis posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="/:year" element={<Viewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="/:year/:month" element={<Viewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
