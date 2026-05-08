@@ -8,6 +8,7 @@ import EmbedCard from './components/EmbedCard';
 import ImageEmbed from './components/ImageEmbed';
 import Analysis from './components/Analysis';
 import Calendar from './components/Calendar';
+import DayViewer from './components/DayViewer';
 
 interface ViewerProps {
   posts: BskyPost[];
@@ -247,7 +248,15 @@ function Viewer({ posts, getBlob, userHandle }: ViewerProps) {
         <main className="post-feed">
           {Object.entries(groupedPosts).map(([date, groupPosts]) => (
             <div key={date} className="feed-date-group">
-              <h2 id={`date-${date.split('(')[0]}`} className="feed-date-header">{date}</h2>
+              <div className="feed-date-header" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <h2 id={`date-${date.split('(')[0]}`} style={{ margin: 0, padding: 0, border: 'none', fontSize: '1.5rem' }}>{date}</h2>
+                <Link 
+                  to={`/day/${date.split('(')[0].split('-').slice(1).join('-')}`} 
+                  style={{ fontSize: '0.9rem', color: '#0070f3', textDecoration: 'none', fontWeight: 500, padding: '0.25rem 0.5rem', border: '1px solid #0070f3', borderRadius: '4px' }}
+                >
+                  すべての年の同日ツイート
+                </Link>
+              </div>
               {groupPosts.map(post => {
                 const rkey = post.rkey;
                 if (!rkey) return null;
@@ -361,6 +370,7 @@ function App() {
         <Route path="/analysis" element={<Analysis posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="/:year" element={<Viewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="/:year/:month" element={<Viewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
+        <Route path="/day/:monthDay" element={<DayViewer posts={posts} getBlob={getBlob} userHandle={userHandle} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
