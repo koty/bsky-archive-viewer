@@ -14,6 +14,7 @@ A web-based viewer for Bluesky data exports (`repo.car` files). This tool allows
   - **Timeline Sidebar**: Filter posts by Year and Month.
   - **Calendar**: Interactive calendar with Monday-start, highlighting days with posts for easy navigation.
   - **URL Routing**: Deep link to specific dates (e.g., `/2023/10`).
+  - **On This Day**: View all posts made on a specific month and day across all years (e.g., `/day/10-23`).
   - **Scroll-to-top**: Automatically jumps to the top when navigating between months.
 - **Search**: Real-time text search to filter posts by content.
 - **Analysis Dashboard**: Visualizes posting activity over time using interactive charts.
@@ -58,6 +59,7 @@ A web-based viewer for Bluesky data exports (`repo.car` files). This tool allows
   - `ImageEmbed.tsx`: Renders attached images.
   - `Calendar.tsx`: Renders the interactive calendar widget.
   - `Analysis.tsx`: Renders the analysis dashboard with charts.
+  - `DayViewer.tsx`: Renders posts from the same month and day across all years.
 - `src/App.tsx`: Main application logic, state management, search, and routing.
 
 ## Notes
