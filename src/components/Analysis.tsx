@@ -24,7 +24,24 @@ export default function Analysis({ posts, getBlob, userHandle }: AnalysisProps) 
     const navigate = useNavigate();
     const [selectedHour, setSelectedHour] = useState<number | null>(null);
 
-    // 1. Posts by Month
+    // 1. Posts by Year
+    const postsByYear = useMemo(() => {
+        const counts: Record<string, number> = {};
+        posts.forEach(post => {
+            const date = new Date(post.createdAt);
+            const year = String(date.getFullYear());
+            counts[year] = (counts[year] || 0) + 1;
+        });
+
+        return Object.entries(counts)
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .map(([name, count]) => ({
+                name,
+                count
+            }));
+    }, [posts]);
+
+    // 2. Posts by Month
     const postsByMonth = useMemo(() => {
         const counts: Record<string, number> = {};
         posts.forEach(post => {
@@ -44,7 +61,7 @@ export default function Analysis({ posts, getBlob, userHandle }: AnalysisProps) 
             }));
     }, [posts]);
 
-    // 2. Posts by Hour
+    // 3. Posts by Hour
     const postsByHour = useMemo(() => {
         const counts = new Array(24).fill(0);
         posts.forEach(post => {
@@ -93,6 +110,22 @@ export default function Analysis({ posts, getBlob, userHandle }: AnalysisProps) 
                 <div className="stat-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e0e0e0', textAlign: 'center' }}>
                     <h3 style={{ margin: '0 0 0.5rem 0', color: '#666' }}>Last Post</h3>
                     <div style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{lastPostDate}</div>
+                </div>
+            </div>
+
+            <div className="chart-section" style={{ marginBottom: '3rem' }}>
+                <h2>Posts by Year</h2>
+                <div style={{ background: '#fff', padding: '1rem', borderRadius: '8px', border: '1px solid #e0e0e0', overflowX: 'auto' }}>
+                    <BarChart width={800} height={400} data={postsByYear}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="name" />
+                        <YAxis />
+                        <Tooltip
+                            contentStyle={{ background: '#fff', border: '1px solid #ccc' }}
+                            cursor={{ fill: '#f0f0f0' }}
+                        />
+                        <Bar dataKey="count" fill="#0070f3" radius={[4, 4, 0, 0]} />
+                    </BarChart>
                 </div>
             </div>
 
